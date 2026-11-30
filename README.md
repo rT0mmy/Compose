@@ -17,6 +17,16 @@
 ## What is a decorator?
 A decorator lets you add new features or 'decorations' to x without changing what it is at its core.
 
+## Installation
+
+With [Wally](https://wally.run), add to your `wally.toml`:
+```toml
+[dependencies]
+Compose = "rtommy/compose@1.0.0"
+```
+
+With [Rojo](https://rojo.space), sync `default.project.json`, or just drop `Compose.lua` into your place as a ModuleScript.
+
 ## API
 
 ```lua
@@ -30,7 +40,7 @@ local Compose = require(...)
 Compose(T) -> Composition<T>
 ```
 ```lua
-local ExampleNumericalComposition = Composition(24.0)
+local ExampleNumericalComposition = Compose(24.0)
 ```
 <br><br>
 > Setting the base value of type ```T``` of a  ```Composition<T>```
@@ -43,7 +53,7 @@ ExampleNumericalComposition:SetValue(64.0)
 <br><br>
 > Getting the base value of type ```T``` of a  ```Composition<T>```
 ```lua
-Composition:GetValue(T) -> T
+Composition:GetValue() -> T
 ```
 ```lua
 local BaseValue = ExampleNumericalComposition:GetValue()
@@ -51,12 +61,50 @@ local BaseValue = ExampleNumericalComposition:GetValue()
 <br><br>
 > Appending a modifier function ```(T)->T``` to a ```Composition<T>```
 ```lua
-Composition:Modifier(f:(a0: T)->T) -> nil
+Composition:Modifier(f: (a0: T)->T, priority: number?) -> () -> ()
 ```
+Lower priorities run first (default ```0```); modifiers with equal priority run in the order they were added.
 ```lua
 ExampleNumericalComposition:Modifier(function(a0: number): number
+	return a0 + 10.0 -- flat bonus, applied before any multipliers
+end, -1)
+```
+```lua
+local removeDouble = ExampleNumericalComposition:Modifier(function(a0: number): number
 	return a0 * 2.0
 end)
+
+removeDouble() -- removes the modifier again; safe to call more than once
+```
+<br><br>
+> Adding a keyed modifier ```(T)->T``` to a ```Composition<T>```
+```lua
+Composition:SetModifier(key: string, f: (a0: T)->T, priority: number?) -> () -> ()
+```
+If a modifier already uses ```key```, it is replaced instead of stacked. The returned remover does nothing once the key has been given a different modifier.
+```lua
+ExampleNumericalComposition:SetModifier("Boost", function(a0: number): number
+	return a0 * 1.5
+end)
+
+ExampleNumericalComposition:SetModifier("Boost", function(a0: number): number
+	return a0 * 2.0 -- replaces the 1.5x boost, does not stack with it
+end)
+```
+<br><br>
+> Checking whether a key is in use on a ```Composition<T>```
+```lua
+Composition:HasModifier(key: string) -> boolean
+```
+<br><br>
+> Removing a modifier ```(T)->T```, or the modifier under a key, from a ```Composition<T>```
+```lua
+Composition:RemoveModifier(f: ((a0: T)->T) | string) -> boolean
+```
+<br><br>
+> Removing every modifier from a ```Composition<T>```
+```lua
+Composition:ClearModifiers() -> nil
 ```
 <br><br>
 > Getting the fully composed value ```T``` of a ```Composition<T>```
@@ -64,7 +112,7 @@ end)
 Composition:Get() -> T
 ```
 ```lua
-local Mult = ExampleNumericalComposition:Get() -- 64 * 2.0 = 128
+local Mult = ExampleNumericalComposition:Get() -- (64 + 10) * 2.0 = 148
 ```
 
 <br><br><br>
@@ -167,3 +215,18 @@ end
 ```
 
 
+
+<br><br><br>
+
+## Development
+
+Tools are pinned in `aftman.toml`; run `aftman install` once, then:
+
+```sh
+lune run tests/run                                   # tests
+luau-lsp analyze --platform=standard Compose.lua     # type check
+selene Compose.lua tests                             # lint
+stylua Compose.lua tests                             # format
+```
+
+CI runs all four on every push and pull request.

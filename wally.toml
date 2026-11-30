@@ -1,0 +1,9 @@
+[package]
+name = "rtommy/compose"
+description = "Modifier pipeline: compose a base value through prioritised (T) -> T modifiers"
+version = "1.0.0"
+license = "MIT"
+authors = ["rT0mmy"]
+realm = "shared"
+registry = "https://github.com/UpliftGames/wally-index"
+exclude = ["tests", ".github", "aftman.toml", "selene.toml", "stylua.toml"]

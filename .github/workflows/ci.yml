@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ok-nick/setup-aftman@v0.4.2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Format
+        run: stylua --check Compose.lua tests
+
+      - name: Lint
+        run: selene Compose.lua tests
+
+      - name: Typecheck
+        run: luau-lsp analyze --platform=standard Compose.lua
+
+      - name: Test
+        run: lune run tests/run
